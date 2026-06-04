@@ -55,6 +55,24 @@ export type Database = {
           },
         ]
       }
+      permissions: {
+        Row: {
+          category: string
+          description: string
+          key: string
+        }
+        Insert: {
+          category: string
+          description: string
+          key: string
+        }
+        Update: {
+          category?: string
+          description?: string
+          key?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active: boolean
@@ -67,6 +85,7 @@ export type Database = {
           full_name: string
           id: string
           last_login: string | null
+          must_change_password: boolean
           phone: string | null
           suspended: boolean
           updated_at: string
@@ -82,6 +101,7 @@ export type Database = {
           full_name: string
           id: string
           last_login?: string | null
+          must_change_password?: boolean
           phone?: string | null
           suspended?: boolean
           updated_at?: string
@@ -97,11 +117,35 @@ export type Database = {
           full_name?: string
           id?: string
           last_login?: string | null
+          must_change_password?: boolean
           phone?: string | null
           suspended?: boolean
           updated_at?: string
         }
         Relationships: []
+      }
+      role_permission_defaults: {
+        Row: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          permission_key: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          permission_key?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permission_defaults_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       tasks: {
         Row: {
@@ -160,6 +204,38 @@ export type Database = {
           },
         ]
       }
+      user_permissions: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          id: string
+          permission_key: string
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          permission_key: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          permission_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -186,6 +262,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_permission: {
+        Args: { _key: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
