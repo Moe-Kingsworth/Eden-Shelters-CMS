@@ -59,30 +59,45 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
-          department: Database["public"]["Enums"]["department"]
+          department: Database["public"]["Enums"]["department"] | null
+          designation: string | null
           email: string
+          employee_id: string | null
+          employment_status: string
           full_name: string
           id: string
+          last_login: string | null
+          phone: string | null
           suspended: boolean
           updated_at: string
         }
         Insert: {
           active?: boolean
           created_at?: string
-          department: Database["public"]["Enums"]["department"]
+          department?: Database["public"]["Enums"]["department"] | null
+          designation?: string | null
           email: string
+          employee_id?: string | null
+          employment_status?: string
           full_name: string
           id: string
+          last_login?: string | null
+          phone?: string | null
           suspended?: boolean
           updated_at?: string
         }
         Update: {
           active?: boolean
           created_at?: string
-          department?: Database["public"]["Enums"]["department"]
+          department?: Database["public"]["Enums"]["department"] | null
+          designation?: string | null
           email?: string
+          employee_id?: string | null
+          employment_status?: string
           full_name?: string
           id?: string
+          last_login?: string | null
+          phone?: string | null
           suspended?: boolean
           updated_at?: string
         }
@@ -178,11 +193,12 @@ export type Database = {
         }
         Returns: boolean
       }
+      touch_last_login: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role:
         | "super_admin"
-        | "executive"
+        | "admin"
         | "hr_admin"
         | "finance"
         | "team_lead"
@@ -327,7 +343,7 @@ export const Constants = {
     Enums: {
       app_role: [
         "super_admin",
-        "executive",
+        "admin",
         "hr_admin",
         "finance",
         "team_lead",

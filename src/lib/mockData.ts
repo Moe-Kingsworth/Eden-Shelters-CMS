@@ -20,7 +20,7 @@ export type Staff = {
 
 export const STAFF: Staff[] = [
   { id: "u-001", name: "Adaeze Okafor", email: "adaeze@edenshelters.ng", department: "Executive", role: "super_admin", active: true },
-  { id: "u-002", name: "Tunde Bakare", email: "tunde@edenshelters.ng", department: "Executive", role: "executive", active: true },
+  { id: "u-002", name: "Tunde Bakare", email: "tunde@edenshelters.ng", department: "Executive", role: "admin", active: true },
   { id: "u-003", name: "Ngozi Eze", email: "ngozi@edenshelters.ng", department: "HR", role: "hr_admin", active: true },
   { id: "u-004", name: "Ibrahim Musa", email: "ibrahim@edenshelters.ng", department: "Finance", role: "finance", active: true },
   { id: "u-005", name: "Chioma Nwosu", email: "chioma@edenshelters.ng", department: "Sales", role: "team_lead", active: true },
