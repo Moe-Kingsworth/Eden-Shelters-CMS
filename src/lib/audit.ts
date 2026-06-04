@@ -25,6 +25,7 @@ export async function logAudit(
     action,
     target: opts.target ?? null,
     reason: opts.reason ?? null,
-    metadata: opts.metadata ?? null,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    metadata: (opts.metadata ?? null) as any,
   });
 }
