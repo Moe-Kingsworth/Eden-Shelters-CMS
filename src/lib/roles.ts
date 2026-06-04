@@ -1,6 +1,6 @@
 export type Role =
   | "super_admin"
-  | "executive"
+  | "admin"
   | "hr_admin"
   | "finance"
   | "team_lead"
@@ -9,7 +9,7 @@ export type Role =
 
 export const ROLE_LABELS: Record<Role, string> = {
   super_admin: "Super Admin",
-  executive: "Executive",
+  admin: "Admin",
   hr_admin: "HR / Admin",
   finance: "Finance",
   team_lead: "Team Lead",
@@ -17,15 +17,33 @@ export const ROLE_LABELS: Record<Role, string> = {
   staff: "Staff",
 };
 
+// Priority order — highest privilege first.
 export const ROLE_ORDER: Role[] = [
   "super_admin",
-  "executive",
+  "admin",
   "hr_admin",
   "finance",
   "team_lead",
   "secretary",
   "staff",
 ];
+
+/** Where each role lands after sign-in. */
+export const ROLE_HOME: Record<Role, string> = {
+  super_admin: "/dashboard",
+  admin: "/dashboard",
+  hr_admin: "/attendance",
+  secretary: "/attendance",
+  finance: "/finance",
+  team_lead: "/tasks",
+  staff: "/my-dashboard",
+};
+
+/** Pick the highest-privilege role from a user's role list. */
+export function primaryRole(roles: Role[]): Role {
+  for (const r of ROLE_ORDER) if (roles.includes(r)) return r;
+  return "staff";
+}
 
 export type NavItem = { label: string; to: string; icon: string };
 
@@ -34,16 +52,23 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Command Centre", to: "/dashboard", icon: "LayoutDashboard" },
     { label: "User Management", to: "/users", icon: "Users" },
     { label: "Tasks", to: "/tasks", icon: "ClipboardList" },
-    { label: "Audit Log", to: "/audit", icon: "ScrollText" },
     { label: "Attendance", to: "/attendance", icon: "ClipboardCheck" },
     { label: "Leave", to: "/leave", icon: "CalendarDays" },
+    { label: "Payroll", to: "/payroll", icon: "Wallet" },
+    { label: "Finance", to: "/finance", icon: "Banknote" },
+    { label: "Reports", to: "/reports", icon: "BarChart3" },
+    { label: "Settings", to: "/settings", icon: "Settings" },
+    { label: "Audit Log", to: "/audit", icon: "ScrollText" },
   ],
-  executive: [
+  admin: [
     { label: "Dashboard", to: "/dashboard", icon: "LayoutDashboard" },
-    { label: "Analytics", to: "/dashboard", icon: "BarChart3" },
     { label: "Tasks", to: "/tasks", icon: "ClipboardList" },
     { label: "Attendance", to: "/attendance", icon: "ClipboardCheck" },
     { label: "Leave", to: "/leave", icon: "CalendarDays" },
+    { label: "Payroll", to: "/payroll", icon: "Wallet" },
+    { label: "Finance", to: "/finance", icon: "Banknote" },
+    { label: "Reports", to: "/reports", icon: "BarChart3" },
+    { label: "Settings", to: "/settings", icon: "Settings" },
   ],
   hr_admin: [
     { label: "Dashboard", to: "/dashboard", icon: "LayoutDashboard" },
@@ -53,9 +78,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Staff List", to: "/users", icon: "Users" },
   ],
   finance: [
-    { label: "Dashboard", to: "/dashboard", icon: "LayoutDashboard" },
+    { label: "Dashboard", to: "/finance", icon: "LayoutDashboard" },
+    { label: "Payroll", to: "/payroll", icon: "Wallet" },
+    { label: "Finance", to: "/finance", icon: "Banknote" },
     { label: "Tasks", to: "/tasks", icon: "ClipboardList" },
-    { label: "Invoices", to: "/dashboard", icon: "FileText" },
   ],
   team_lead: [
     { label: "Dashboard", to: "/dashboard", icon: "LayoutDashboard" },
@@ -69,7 +95,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Staff List", to: "/users", icon: "Users" },
   ],
   staff: [
-    { label: "My Dashboard", to: "/dashboard", icon: "LayoutDashboard" },
+    { label: "My Dashboard", to: "/my-dashboard", icon: "LayoutDashboard" },
     { label: "Tasks", to: "/tasks", icon: "ClipboardList" },
     { label: "Leave", to: "/leave", icon: "CalendarDays" },
   ],
