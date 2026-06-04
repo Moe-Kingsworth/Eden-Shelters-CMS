@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { ROLE_HOME, primaryRole, type Role } from "@/lib/roles";
+import { canLogin, type EmploymentStatus } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,21 +16,35 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-async function redirectByRole(navigate: ReturnType<typeof useNavigate>, userId: string) {
-  const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
-  const roles = ((data ?? []) as { role: Role }[]).map((r) => r.role);
-  const role = primaryRole(roles);
-  navigate({ to: ROLE_HOME[role] });
+async function postSignIn(navigate: ReturnType<typeof useNavigate>, userId: string) {
+  const [{ data: roleRows }, { data: profile }] = await Promise.all([
+    supabase.from("user_roles").select("role").eq("user_id", userId),
+    supabase.from("profiles").select("employment_status, must_change_password").eq("id", userId).maybeSingle(),
+  ]);
+
+  const status = (profile?.employment_status ?? "active") as EmploymentStatus;
+  if (!canLogin(status)) {
+    await supabase.auth.signOut();
+    toast.error("This account is not active. Contact your administrator.");
+    return;
+  }
+
+  if (profile?.must_change_password) {
+    navigate({ to: "/change-password" });
+    return;
+  }
+
+  const roles = ((roleRows ?? []) as { role: Role }[]).map((r) => r.role);
+  navigate({ to: ROLE_HOME[primaryRole(roles)] });
 }
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"signin" | "signup" | "forgot">("signin");
+  const [tab, setTab] = useState<"signin" | "forgot">("signin");
 
-  // If already signed in, bounce to their dashboard.
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (data.user) redirectByRole(navigate, data.user.id);
+      if (data.user) postSignIn(navigate, data.user.id);
     });
   }, [navigate]);
 
@@ -45,27 +60,26 @@ function AuthPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">
-              {tab === "signin" ? "Sign in" : tab === "signup" ? "Create account" : "Reset password"}
+              {tab === "signin" ? "Sign in" : "Reset password"}
             </CardTitle>
             <CardDescription>
               {tab === "signin"
-                ? "Use your Eden Shelters email and password."
-                : tab === "signup"
-                  ? "New staff register here. HR will assign your role after confirmation."
-                  : "We'll email you a secure reset link."}
+                ? "Use the credentials issued to you by your administrator."
+                : "We'll email you a secure reset link."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-              <TabsList className="grid grid-cols-3 mb-4">
+              <TabsList className="grid grid-cols-2 mb-4">
                 <TabsTrigger value="signin">Sign in</TabsTrigger>
-                <TabsTrigger value="signup">Sign up</TabsTrigger>
-                <TabsTrigger value="forgot">Reset</TabsTrigger>
+                <TabsTrigger value="forgot">Forgot password</TabsTrigger>
               </TabsList>
-              <TabsContent value="signin"><SignInForm onDone={(id) => redirectByRole(navigate, id)} /></TabsContent>
-              <TabsContent value="signup"><SignUpForm /></TabsContent>
+              <TabsContent value="signin"><SignInForm onDone={(id) => postSignIn(navigate, id)} /></TabsContent>
               <TabsContent value="forgot"><ForgotForm /></TabsContent>
             </Tabs>
+            <p className="text-xs text-muted-foreground text-center mt-4">
+              Accounts are created by your Super Admin. Self-registration is disabled.
+            </p>
           </CardContent>
         </Card>
 
@@ -90,7 +104,6 @@ function SignInForm({ onDone }: { onDone: (userId: string) => void }) {
     if (error) return toast.error(error.message);
     if (!data.user) return toast.error("No user returned");
     toast.success("Signed in");
-    // Fire & forget — bump last_login and log audit.
     supabase.rpc("touch_last_login").then(() => {});
     supabase.from("audit_logs").insert({ actor_id: data.user.id, action: "user.login" }).then(() => {});
     onDone(data.user.id);
@@ -102,41 +115,6 @@ function SignInForm({ onDone }: { onDone: (userId: string) => void }) {
       <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" required />
       <Button type="submit" className="w-full min-h-11" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
-      </Button>
-    </form>
-  );
-}
-
-function SignUpForm() {
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password.length < 8) return toast.error("Password must be at least 8 characters");
-    setBusy(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
-        data: { full_name: fullName },
-      },
-    });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Account created — check your email to confirm.");
-  };
-
-  return (
-    <form onSubmit={submit} className="space-y-3">
-      <Field label="Full name" value={fullName} onChange={setFullName} required />
-      <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" required />
-      <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="new-password" required />
-      <Button type="submit" className="w-full min-h-11" disabled={busy}>
-        {busy ? "Creating…" : "Create account"}
       </Button>
     </form>
   );
