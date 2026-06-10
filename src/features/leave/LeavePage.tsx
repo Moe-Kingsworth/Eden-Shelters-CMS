@@ -6,20 +6,27 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LEAVE_REQUESTS, type LeaveRequest } from "@/lib/mockData";
-import { useSession } from "@/lib/session";
+import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { Check, X, Upload } from "lucide-react";
 
 export function LeavePage() {
-  const [session] = useSession();
-  const canApprove = session.role === "hr_admin" || session.role === "super_admin";
+  const { can, profile } = useAuth();
+  const canApprove = can("leave.approve");
+  const canReject = can("leave.reject");
+  const canViewAll = can(["leave.view_all", "leave.manage"]);
+  const canRequest = can("leave.request");
+  const myId = profile?.id ?? "";
+  const myName = profile?.full_name ?? "";
 
   const [requests, setRequests] = useState<LeaveRequest[]>(LEAVE_REQUESTS);
 
-  const mine = useMemo(() => requests.filter((r) => r.staffId === session.userId), [requests, session.userId]);
+  const mine = useMemo(
+    () => requests.filter((r) => r.staffId === myId || r.staffName === myName),
+    [requests, myId, myName],
+  );
   const pending = useMemo(() => requests.filter((r) => r.status === "Pending"), [requests]);
 
   const setStatus = (id: string, status: LeaveRequest["status"]) => {
@@ -27,83 +34,99 @@ export function LeavePage() {
     toast.success(`Request ${status.toLowerCase()}`);
   };
 
+  const showApprovals = canApprove || canReject || canViewAll;
+
   return (
-    <div className="p-6 md:p-8 space-y-6 max-w-6xl mx-auto">
-      <div>
-        <p className="text-sm text-primary font-medium uppercase tracking-wider">Leave</p>
-        <h1 className="text-2xl md:text-3xl font-bold text-secondary">Leave Management</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+    <div className="p-4 md:p-8 space-y-5 max-w-6xl mx-auto">
+      <div className="space-y-2">
+        <p className="text-xs text-primary font-medium uppercase tracking-wider">Leave</p>
+        <h1 className="text-xl md:text-3xl font-bold text-secondary">Leave Management</h1>
+        <p className="text-sm text-muted-foreground">
           Submit requests and track balances. HR can approve or deny.
         </p>
       </div>
 
-      <Tabs defaultValue={canApprove ? "approvals" : "submit"}>
-        <TabsList>
-          <TabsTrigger value="submit">Submit Request</TabsTrigger>
+      <Tabs defaultValue={showApprovals ? "approvals" : canRequest ? "submit" : "mine"}>
+        <TabsList className="w-full grid grid-cols-3 md:inline-flex md:w-auto">
+          {canRequest && <TabsTrigger value="submit">Submit</TabsTrigger>}
           <TabsTrigger value="mine">My History</TabsTrigger>
-          {canApprove && <TabsTrigger value="approvals">Approvals <Badge variant="secondary" className="ml-2">{pending.length}</Badge></TabsTrigger>}
+          {showApprovals && (
+            <TabsTrigger value="approvals">
+              Approvals <Badge variant="secondary" className="ml-1.5">{pending.length}</Badge>
+            </TabsTrigger>
+          )}
         </TabsList>
 
-        <TabsContent value="submit" className="mt-4">
-          <SubmitForm onSubmit={(r) => setRequests((c) => [r, ...c])} />
-        </TabsContent>
+        {canRequest && (
+          <TabsContent value="submit" className="mt-4">
+            <SubmitForm
+              myId={myId}
+              myName={myName}
+              onSubmit={(r) => setRequests((c) => [r, ...c])}
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="mine" className="mt-4">
           <Card>
             <CardHeader>
-              <CardTitle>My Leave Requests</CardTitle>
+              <CardTitle className="text-base md:text-lg">My Leave Requests</CardTitle>
               <CardDescription>{mine.length} total</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0 md:p-6 md:pt-0">
               {mine.length === 0 ? (
                 <p className="py-10 text-center text-muted-foreground text-sm">No leave requests yet.</p>
               ) : (
-                <RequestTable rows={mine} />
+                <RequestList rows={mine} />
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {canApprove && (
+        {showApprovals && (
           <TabsContent value="approvals" className="mt-4">
             <Card>
               <CardHeader>
-                <CardTitle>Pending Approvals</CardTitle>
+                <CardTitle className="text-base md:text-lg">Pending Approvals</CardTitle>
                 <CardDescription>{pending.length} awaiting decision</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-0 md:p-6 md:pt-0">
                 {pending.length === 0 ? (
                   <p className="py-10 text-center text-muted-foreground text-sm">All caught up.</p>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Staff</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Dates</TableHead>
-                        <TableHead>Days</TableHead>
-                        <TableHead>Reason</TableHead>
-                        <TableHead className="text-right">Decision</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pending.map((r) => (
-                        <TableRow key={r.id}>
-                          <TableCell className="font-medium">{r.staffName}</TableCell>
-                          <TableCell>{r.type}</TableCell>
-                          <TableCell className="text-sm">{r.from} → {r.to}</TableCell>
-                          <TableCell>{r.days}</TableCell>
-                          <TableCell className="max-w-xs text-sm text-muted-foreground">{r.reason}</TableCell>
-                          <TableCell className="text-right space-x-2">
-                            <Button size="sm" variant="outline" className="text-destructive border-destructive/40 hover:bg-destructive/10"
-                              onClick={() => setStatus(r.id, "Denied")}><X className="h-4 w-4 mr-1" /> Deny</Button>
-                            <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90"
-                              onClick={() => setStatus(r.id, "Approved")}><Check className="h-4 w-4 mr-1" /> Approve</Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <div className="divide-y divide-border">
+                    {pending.map((r) => (
+                      <div key={r.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-medium truncate">{r.staffName}</div>
+                            <div className="text-xs text-muted-foreground">{r.type} · {r.days} day{r.days === 1 ? "" : "s"}</div>
+                          </div>
+                          <StatusPill status={r.status} />
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          <span className="font-mono">{r.from}</span> → <span className="font-mono">{r.to}</span>
+                        </div>
+                        <p className="text-sm text-foreground/80">{r.reason}</p>
+                        {(canApprove || canReject) && (
+                          <div className="flex gap-2">
+                            {canReject && (
+                              <Button size="sm" variant="outline" className="flex-1 min-h-11 text-destructive border-destructive/40 hover:bg-destructive/10"
+                                onClick={() => setStatus(r.id, "Denied")}>
+                                <X className="h-4 w-4 mr-1" /> Deny
+                              </Button>
+                            )}
+                            {canApprove && (
+                              <Button size="sm" className="flex-1 min-h-11 bg-primary text-primary-foreground hover:bg-primary/90"
+                                onClick={() => setStatus(r.id, "Approved")}>
+                                <Check className="h-4 w-4 mr-1" /> Approve
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -123,35 +146,26 @@ function StatusPill({ status }: { status: LeaveRequest["status"] }) {
   return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium border ${map[status]}`}>{status}</span>;
 }
 
-function RequestTable({ rows }: { rows: LeaveRequest[] }) {
+function RequestList({ rows }: { rows: LeaveRequest[] }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Type</TableHead>
-          <TableHead>Dates</TableHead>
-          <TableHead>Days</TableHead>
-          <TableHead>Reason</TableHead>
-          <TableHead>Status</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((r) => (
-          <TableRow key={r.id}>
-            <TableCell>{r.type}</TableCell>
-            <TableCell className="text-sm">{r.from} → {r.to}</TableCell>
-            <TableCell>{r.days}</TableCell>
-            <TableCell className="text-sm text-muted-foreground max-w-xs">{r.reason}</TableCell>
-            <TableCell><StatusPill status={r.status} /></TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="divide-y divide-border">
+      {rows.map((r) => (
+        <div key={r.id} className="p-4 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="font-medium text-sm">{r.type} <span className="text-xs text-muted-foreground">· {r.days}d</span></div>
+            <div className="text-xs text-muted-foreground font-mono">{r.from} → {r.to}</div>
+            <p className="text-xs text-muted-foreground line-clamp-2">{r.reason}</p>
+          </div>
+          <StatusPill status={r.status} />
+        </div>
+      ))}
+    </div>
   );
 }
 
-function SubmitForm({ onSubmit }: { onSubmit: (r: LeaveRequest) => void }) {
-  const [session] = useSession();
+function SubmitForm({
+  myId, myName, onSubmit,
+}: { myId: string; myName: string; onSubmit: (r: LeaveRequest) => void }) {
   const [type, setType] = useState<LeaveRequest["type"]>("Annual");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -167,7 +181,7 @@ function SubmitForm({ onSubmit }: { onSubmit: (r: LeaveRequest) => void }) {
     if (!from || !to || !reason) { toast.error("All fields are required"); return; }
     onSubmit({
       id: `lr-${Math.floor(Math.random() * 9999)}`,
-      staffId: session.userId, staffName: session.name,
+      staffId: myId, staffName: myName,
       type, from, to, days, reason, status: "Pending",
     });
     toast.success("Leave request submitted");
@@ -177,40 +191,42 @@ function SubmitForm({ onSubmit }: { onSubmit: (r: LeaveRequest) => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>New Leave Request</CardTitle>
-        <CardDescription>HR/Admin will be notified for review.</CardDescription>
+        <CardTitle className="text-base md:text-lg">New Leave Request</CardTitle>
+        <CardDescription>HR will be notified for review.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid md:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <Label>Leave type</Label>
-            <Select value={type} onValueChange={(v) => setType(v as LeaveRequest["type"])}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(["Annual","Sick","Compassionate","Maternity"] as const).map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="space-y-1.5">
+          <Label>Leave type</Label>
+          <Select value={type} onValueChange={(v) => setType(v as LeaveRequest["type"])}>
+            <SelectTrigger className="min-h-11"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(["Annual","Sick","Compassionate","Maternity"] as const).map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="from">From</Label>
-            <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-h-11" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="to">To</Label>
-            <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-h-11" />
           </div>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="reason">Reason</Label>
           <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Brief explanation…" rows={3} />
         </div>
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="text-sm text-muted-foreground">
-            <Button type="button" variant="outline" size="sm"><Upload className="h-4 w-4 mr-2" /> Attach supporting document</Button>
-            <span className="ml-3">Days requested: <strong className="text-foreground">{days}</strong></span>
-          </div>
-          <Button onClick={submit} className="bg-primary text-primary-foreground hover:bg-primary/90">Submit request</Button>
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Days: <strong className="text-foreground">{days}</strong></span>
+          <Button type="button" variant="outline" size="sm" className="min-h-11">
+            <Upload className="h-4 w-4 mr-2" /> Attach
+          </Button>
         </div>
+        <Button onClick={submit} className="w-full min-h-11 bg-primary text-primary-foreground hover:bg-primary/90">
+          Submit request
+        </Button>
       </CardContent>
     </Card>
   );
