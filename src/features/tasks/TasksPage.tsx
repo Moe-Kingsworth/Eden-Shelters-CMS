@@ -14,7 +14,7 @@ import { useTasks } from "@/lib/tasksStore";
 import { STAFF, type TaskItem } from "@/lib/mockData";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { Plus, ClipboardList, Trash2, ArrowRight } from "lucide-react";
+import { Plus, Trash2, ArrowRight } from "lucide-react";
 
 const STATUSES: TaskItem["status"][] = ["Not Started", "In Progress", "Completed", "Overdue"];
 const PRIORITIES: TaskItem["priority"][] = ["Low", "Medium", "High"];
@@ -283,6 +283,3 @@ function CreateTaskDialog({
     </Dialog>
   );
 }
-
-// Suppress unused-icon lint
-void ClipboardList;
