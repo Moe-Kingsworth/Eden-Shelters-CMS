@@ -3,7 +3,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => ({ meta: [{ title: "Reports — EdenCore" }] }),
+  head: () => ({ meta: [{ title: "Reports — Eden Shelters Staff Portal" }] }),
   component: () => (
     <AppLayout>
       <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-4">

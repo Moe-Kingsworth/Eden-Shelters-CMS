@@ -18,7 +18,7 @@ function NotFoundComponent() {
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          That route doesn't exist in EdenCore.
+          That route doesn't exist in the Eden Shelters Staff Portal.
         </p>
         <div className="mt-6">
           <Link
@@ -58,8 +58,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EdenCore — Eden Shelters Operations" },
-      { name: "description", content: "EdenCore is the internal operations management system for Eden Shelters Limited." },
+      { title: "Eden Shelters Staff Portal" },
+      { name: "description", content: "Internal operations management system for Eden Shelters Limited." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

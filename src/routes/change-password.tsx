@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import logo from "@/assets/logo.png";
 
 export const Route = createFileRoute("/change-password")({
-  head: () => ({ meta: [{ title: "Change password — EdenCore" }] }),
+  head: () => ({ meta: [{ title: "Change password — Eden Shelters Staff Portal" }] }),
   component: ChangePasswordPage,
 });
 
