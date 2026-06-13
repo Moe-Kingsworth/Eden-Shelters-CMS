@@ -373,7 +373,7 @@ function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
     setBusy(true);
     try {
       await createFn({ data: {
-        full_name: fullName, email, phone: phone || null, employee_id: employeeId || null,
+        full_name: fullName.trim(), email: trimmedEmail, phone: phone || null, employee_id: employeeId || null,
         designation: designation || null, department: department || null,
         employment_status: status, role, permissions: Array.from(perms), password,
       } });
