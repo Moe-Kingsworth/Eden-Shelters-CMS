@@ -189,6 +189,7 @@ export function UserManagement() {
                   <Badge variant="outline">{ROLE_LABELS[u.role]}</Badge>
                   {u.department && <Badge variant="outline">{u.department}</Badge>}
                   <Badge variant="outline">{u.permissions.length} perms</Badge>
+                  {u.is_founder && <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30">Founder · Protected</Badge>}
                 </div>
                 {isSuper && (
                   <RowActions
