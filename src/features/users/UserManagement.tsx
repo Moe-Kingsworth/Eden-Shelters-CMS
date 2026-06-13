@@ -92,6 +92,7 @@ export function UserManagement() {
       employment_status: p.employment_status,
       role: roleMap.get(p.id) ?? "staff",
       permissions: permMap.get(p.id) ?? [],
+      is_founder: !!p.is_founder,
     }));
     setRows(out);
     setLoading(false);
