@@ -366,12 +366,14 @@ function CreateUserDialog({ onCreated }: { onCreated: () => void }) {
   };
 
   const submit = async () => {
-    if (!fullName || !email) return toast.error("Full name and email are required");
+    const trimmedEmail = email.trim();
+    if (!fullName.trim() || !trimmedEmail) return toast.error("Full name and email are required");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return toast.error("Please enter a valid email address");
     if (password.length < 8) return toast.error("Password must be at least 8 characters");
     setBusy(true);
     try {
       await createFn({ data: {
-        full_name: fullName, email, phone: phone || null, employee_id: employeeId || null,
+        full_name: fullName.trim(), email: trimmedEmail, phone: phone || null, employee_id: employeeId || null,
         designation: designation || null, department: department || null,
         employment_status: status, role, permissions: Array.from(perms), password,
       } });
