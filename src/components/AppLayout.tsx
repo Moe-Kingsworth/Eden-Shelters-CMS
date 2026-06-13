@@ -47,15 +47,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex md:w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <div className="px-5 py-5 border-b border-sidebar-border">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
-              ES
-            </div>
-            <div className="leading-tight">
-              <div className="font-bold text-primary tracking-wide">EDENCORE</div>
-              <div className="text-xs text-sidebar-foreground/70">Eden Shelters Ltd</div>
-            </div>
-          </div>
+          <EdenLogo />
         </div>
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {nav.map((item) => {
