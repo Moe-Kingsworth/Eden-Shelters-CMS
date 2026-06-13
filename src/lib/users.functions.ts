@@ -110,6 +110,9 @@ export const adminSetStatus = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
+    if (data.status !== "active") {
+      await assertNotFounder(data.user_id, "suspended or deactivated");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("profiles").update({ employment_status: data.status }).eq("id", data.user_id);
     if (error) throw new Error(error.message);
