@@ -83,7 +83,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-0 bg-sidebar text-sidebar-foreground">
                 <SheetHeader className="px-5 py-4 border-b border-sidebar-border">
-                  <SheetTitle className="text-primary text-left">EDENCORE</SheetTitle>
+                  <SheetTitle className="text-left"><EdenLogo /></SheetTitle>
                 </SheetHeader>
                 <nav className="p-3 space-y-1">
                   {nav.map((item) => {
@@ -107,8 +107,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <img src={logo} alt="Eden Shelters Staff Portal" className="h-9 hidden sm:block" />
-            <span className="sm:hidden font-bold text-primary">EDENCORE</span>
+            <EdenLogo className="hidden sm:flex" />
+            <EdenLogo variant="mark" className="sm:hidden" />
           </div>
 
           <div className="flex items-center gap-2">
