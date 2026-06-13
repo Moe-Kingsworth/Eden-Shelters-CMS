@@ -39,6 +39,7 @@ type Row = {
   employment_status: EmploymentStatus;
   role: Role;
   permissions: Permission[];
+  is_founder: boolean;
 };
 
 const DEPARTMENTS = ["Executive","Sales","Operations","Finance","HR","Legal","Marketing"];
