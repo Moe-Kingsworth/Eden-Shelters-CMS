@@ -315,27 +315,35 @@ function RowActions({
           <KeyRound className="h-4 w-4 mr-2" /> Reset password
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {u.employment_status === "active" ? (
-          <DropdownMenuItem onClick={() => onStatus(u.id, "suspended")} className="text-destructive focus:text-destructive">
-            <Power className="h-4 w-4 mr-2" /> Suspend
+        {u.is_founder ? (
+          <DropdownMenuItem disabled className="text-xs">
+            Founder account · status & role locked
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem onClick={() => onStatus(u.id, "active")}>
-            <RefreshCcw className="h-4 w-4 mr-2" /> Reactivate
-          </DropdownMenuItem>
+          <>
+            {u.employment_status === "active" ? (
+              <DropdownMenuItem onClick={() => onStatus(u.id, "suspended")} className="text-destructive focus:text-destructive">
+                <Power className="h-4 w-4 mr-2" /> Suspend
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => onStatus(u.id, "active")}>
+                <RefreshCcw className="h-4 w-4 mr-2" /> Reactivate
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => onStatus(u.id, "on_leave")}>On leave</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onStatus(u.id, "resigned")}>Mark resigned</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onStatus(u.id, "terminated")} className="text-destructive focus:text-destructive">
+              Terminate
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs">Change role</DropdownMenuLabel>
+            {ROLE_ORDER.map((r) => (
+              <DropdownMenuItem key={r} onClick={() => onRole(u.id, r)} disabled={u.role === r}>
+                {ROLE_LABELS[r]}
+              </DropdownMenuItem>
+            ))}
+          </>
         )}
-        <DropdownMenuItem onClick={() => onStatus(u.id, "on_leave")}>On leave</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onStatus(u.id, "resigned")}>Mark resigned</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onStatus(u.id, "terminated")} className="text-destructive focus:text-destructive">
-          Terminate
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs">Change role</DropdownMenuLabel>
-        {ROLE_ORDER.map((r) => (
-          <DropdownMenuItem key={r} onClick={() => onRole(u.id, r)} disabled={u.role === r}>
-            {ROLE_LABELS[r]}
-          </DropdownMenuItem>
-        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
