@@ -2,9 +2,9 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, ScrollText, ClipboardCheck, ClipboardList,
   CalendarDays, BarChart3, FileText, Bell, LogOut, ChevronDown,
-  Wallet, Banknote, Settings as SettingsIcon, Menu, Home,
+  Wallet, Banknote, Settings as SettingsIcon, Menu, Home, UserCircle2,
 } from "lucide-react";
-import logo from "@/assets/logo.png";
+import { EdenLogo } from "@/components/EdenLogo";
 import { NAV_BY_ROLE, ROLE_LABELS, ROLE_HOME } from "@/lib/roles";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
