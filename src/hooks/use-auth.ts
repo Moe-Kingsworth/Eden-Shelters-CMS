@@ -17,6 +17,7 @@ export type Profile = {
   active: boolean;
   suspended: boolean;
   must_change_password: boolean;
+  is_founder: boolean;
 };
 
 export type AuthState = {
