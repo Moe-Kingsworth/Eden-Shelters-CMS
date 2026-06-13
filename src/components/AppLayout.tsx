@@ -171,18 +171,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
 function MobileBottomNav({ role, pathname }: { role: ReturnType<typeof useAuth>["role"]; pathname: string }) {
   const home = ROLE_HOME[role];
+  // De-duplicate: if the role's home IS the profile route, use a distinct profile target.
+  const profileTo = home === "/my-dashboard" ? "/settings" : "/my-dashboard";
   const items = [
     { to: home, label: "Home", icon: Home },
     { to: "/tasks", label: "Tasks", icon: ClipboardList },
     { to: "/attendance", label: "Attendance", icon: ClipboardCheck },
     { to: "/leave", label: "Requests", icon: CalendarDays },
-    { to: "/my-dashboard", label: "Profile", icon: Users },
+    { to: profileTo, label: "Profile", icon: UserCircle2 },
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border h-16 flex items-stretch justify-around">
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const Icon = item.icon;
-        const active = pathname === item.to;
+        // Only one item is ever active: the first item whose target exactly matches the current path.
+        const firstMatchIdx = items.findIndex((it) => it.to === pathname);
+        const active = firstMatchIdx === idx;
         return (
           <Link key={item.label} to={item.to}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] min-h-11 ${
