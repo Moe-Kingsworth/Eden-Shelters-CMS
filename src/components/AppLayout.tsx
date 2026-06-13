@@ -2,9 +2,9 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, ScrollText, ClipboardCheck, ClipboardList,
   CalendarDays, BarChart3, FileText, Bell, LogOut, ChevronDown,
-  Wallet, Banknote, Settings as SettingsIcon, Menu, Home,
+  Wallet, Banknote, Settings as SettingsIcon, Menu, Home, UserCircle2,
 } from "lucide-react";
-import logo from "@/assets/logo.png";
+import { EdenLogo } from "@/components/EdenLogo";
 import { NAV_BY_ROLE, ROLE_LABELS, ROLE_HOME } from "@/lib/roles";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -47,15 +47,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex md:w-64 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <div className="px-5 py-5 border-b border-sidebar-border">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
-              ES
-            </div>
-            <div className="leading-tight">
-              <div className="font-bold text-primary tracking-wide">EDENCORE</div>
-              <div className="text-xs text-sidebar-foreground/70">Eden Shelters Ltd</div>
-            </div>
-          </div>
+          <EdenLogo />
         </div>
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {nav.map((item) => {
@@ -91,7 +83,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-0 bg-sidebar text-sidebar-foreground">
                 <SheetHeader className="px-5 py-4 border-b border-sidebar-border">
-                  <SheetTitle className="text-primary text-left">EDENCORE</SheetTitle>
+                  <SheetTitle className="text-left"><EdenLogo /></SheetTitle>
                 </SheetHeader>
                 <nav className="p-3 space-y-1">
                   {nav.map((item) => {
@@ -115,8 +107,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <img src={logo} alt="Eden Shelters Staff Portal" className="h-9 hidden sm:block" />
-            <span className="sm:hidden font-bold text-primary">EDENCORE</span>
+            <EdenLogo className="hidden sm:flex" />
+            <EdenLogo variant="mark" className="sm:hidden" />
           </div>
 
           <div className="flex items-center gap-2">
@@ -179,18 +171,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
 function MobileBottomNav({ role, pathname }: { role: ReturnType<typeof useAuth>["role"]; pathname: string }) {
   const home = ROLE_HOME[role];
+  // De-duplicate: if the role's home IS the profile route, use a distinct profile target.
+  const profileTo = home === "/my-dashboard" ? "/settings" : "/my-dashboard";
   const items = [
     { to: home, label: "Home", icon: Home },
     { to: "/tasks", label: "Tasks", icon: ClipboardList },
     { to: "/attendance", label: "Attendance", icon: ClipboardCheck },
     { to: "/leave", label: "Requests", icon: CalendarDays },
-    { to: "/my-dashboard", label: "Profile", icon: Users },
+    { to: profileTo, label: "Profile", icon: UserCircle2 },
   ];
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border h-16 flex items-stretch justify-around">
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const Icon = item.icon;
-        const active = pathname === item.to;
+        // Only one item is ever active: the first item whose target exactly matches the current path.
+        const firstMatchIdx = items.findIndex((it) => it.to === pathname);
+        const active = firstMatchIdx === idx;
         return (
           <Link key={item.label} to={item.to}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] min-h-11 ${

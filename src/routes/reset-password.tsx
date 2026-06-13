@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Reset password — EdenCore" }] }),
+  head: () => ({ meta: [{ title: "Reset password — Eden Shelters Staff Portal" }] }),
   component: ResetPasswordPage,
 });
 

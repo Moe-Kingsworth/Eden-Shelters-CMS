@@ -39,6 +39,7 @@ type Row = {
   employment_status: EmploymentStatus;
   role: Role;
   permissions: Permission[];
+  is_founder: boolean;
 };
 
 const DEPARTMENTS = ["Executive","Sales","Operations","Finance","HR","Legal","Marketing"];
@@ -91,6 +92,7 @@ export function UserManagement() {
       employment_status: p.employment_status,
       role: roleMap.get(p.id) ?? "staff",
       permissions: permMap.get(p.id) ?? [],
+      is_founder: !!p.is_founder,
     }));
     setRows(out);
     setLoading(false);
@@ -187,6 +189,7 @@ export function UserManagement() {
                   <Badge variant="outline">{ROLE_LABELS[u.role]}</Badge>
                   {u.department && <Badge variant="outline">{u.department}</Badge>}
                   <Badge variant="outline">{u.permissions.length} perms</Badge>
+                  {u.is_founder && <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30">Founder · Protected</Badge>}
                 </div>
                 {isSuper && (
                   <RowActions
@@ -312,27 +315,35 @@ function RowActions({
           <KeyRound className="h-4 w-4 mr-2" /> Reset password
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {u.employment_status === "active" ? (
-          <DropdownMenuItem onClick={() => onStatus(u.id, "suspended")} className="text-destructive focus:text-destructive">
-            <Power className="h-4 w-4 mr-2" /> Suspend
+        {u.is_founder ? (
+          <DropdownMenuItem disabled className="text-xs">
+            Founder account · status & role locked
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem onClick={() => onStatus(u.id, "active")}>
-            <RefreshCcw className="h-4 w-4 mr-2" /> Reactivate
-          </DropdownMenuItem>
+          <>
+            {u.employment_status === "active" ? (
+              <DropdownMenuItem onClick={() => onStatus(u.id, "suspended")} className="text-destructive focus:text-destructive">
+                <Power className="h-4 w-4 mr-2" /> Suspend
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => onStatus(u.id, "active")}>
+                <RefreshCcw className="h-4 w-4 mr-2" /> Reactivate
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => onStatus(u.id, "on_leave")}>On leave</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onStatus(u.id, "resigned")}>Mark resigned</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onStatus(u.id, "terminated")} className="text-destructive focus:text-destructive">
+              Terminate
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs">Change role</DropdownMenuLabel>
+            {ROLE_ORDER.map((r) => (
+              <DropdownMenuItem key={r} onClick={() => onRole(u.id, r)} disabled={u.role === r}>
+                {ROLE_LABELS[r]}
+              </DropdownMenuItem>
+            ))}
+          </>
         )}
-        <DropdownMenuItem onClick={() => onStatus(u.id, "on_leave")}>On leave</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onStatus(u.id, "resigned")}>Mark resigned</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onStatus(u.id, "terminated")} className="text-destructive focus:text-destructive">
-          Terminate
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs">Change role</DropdownMenuLabel>
-        {ROLE_ORDER.map((r) => (
-          <DropdownMenuItem key={r} onClick={() => onRole(u.id, r)} disabled={u.role === r}>
-            {ROLE_LABELS[r]}
-          </DropdownMenuItem>
-        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -84,6 +84,7 @@ export type Database = {
           employment_status: string
           full_name: string
           id: string
+          is_founder: boolean
           last_login: string | null
           must_change_password: boolean
           phone: string | null
@@ -100,6 +101,7 @@ export type Database = {
           employment_status?: string
           full_name: string
           id: string
+          is_founder?: boolean
           last_login?: string | null
           must_change_password?: boolean
           phone?: string | null
@@ -116,6 +118,7 @@ export type Database = {
           employment_status?: string
           full_name?: string
           id?: string
+          is_founder?: boolean
           last_login?: string | null
           must_change_password?: boolean
           phone?: string | null
@@ -273,6 +276,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_founder: { Args: { _user_id: string }; Returns: boolean }
       touch_last_login: { Args: never; Returns: undefined }
     }
     Enums: {

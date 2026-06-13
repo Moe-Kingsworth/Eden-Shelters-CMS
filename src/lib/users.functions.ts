@@ -12,6 +12,19 @@ async function assertSuperAdmin(supabase: any, userId: string) {
   if (!data) throw new Error("Forbidden: Super Admin only");
 }
 
+async function assertNotFounder(targetUserId: string, action: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("is_founder")
+    .eq("id", targetUserId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data?.is_founder) {
+    throw new Error(`The founder account is protected and cannot be ${action}.`);
+  }
+}
+
 const CreateUserSchema = z.object({
   full_name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(255),
@@ -97,6 +110,9 @@ export const adminSetStatus = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
+    if (data.status !== "active") {
+      await assertNotFounder(data.user_id, "suspended or deactivated");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("profiles").update({ employment_status: data.status }).eq("id", data.user_id);
     if (error) throw new Error(error.message);
@@ -111,6 +127,9 @@ export const adminSetRole = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
+    if (data.role !== "super_admin") {
+      await assertNotFounder(data.user_id, "demoted from Super Admin");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id);
     const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: data.user_id, role: data.role as Role });

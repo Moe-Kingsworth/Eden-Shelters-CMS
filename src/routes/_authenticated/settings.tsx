@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Role } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — EdenCore" }] }),
+  head: () => ({ meta: [{ title: "Settings — Eden Shelters Staff Portal" }] }),
   beforeLoad: async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw redirect({ to: "/auth" });
