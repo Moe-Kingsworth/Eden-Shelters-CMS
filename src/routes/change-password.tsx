@@ -53,8 +53,8 @@ function ChangePasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-muted/40 px-4 py-8">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6">
-          <img src={logo} alt="Eden Shelters" className="h-14 mb-3" />
-          <h1 className="text-2xl font-bold text-secondary">EdenCore</h1>
+          <img src={logo} alt="Eden Shelters" className="h-16 mb-3" />
+          <h1 className="text-2xl font-bold text-secondary">Eden Shelters Staff Portal</h1>
         </div>
         <Card>
           <CardHeader>
