@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_records: {
+        Row: {
+          clock_in_at: string | null
+          clock_out_at: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          recorded_by: string | null
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at: string
+          user_id: string
+          work_date: string
+        }
+        Insert: {
+          clock_in_at?: string | null
+          clock_out_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          recorded_by?: string | null
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+          user_id: string
+          work_date?: string
+        }
+        Update: {
+          clock_in_at?: string | null
+          clock_out_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          recorded_by?: string | null
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_records_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -49,6 +103,69 @@ export type Database = {
           {
             foreignKeyName: "audit_logs_actor_id_fkey"
             columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_requests: {
+        Row: {
+          created_at: string
+          days: number
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          from_date: string
+          id: string
+          leave_type: Database["public"]["Enums"]["leave_type"]
+          reason: string
+          status: Database["public"]["Enums"]["leave_status"]
+          to_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_date: string
+          id?: string
+          leave_type?: Database["public"]["Enums"]["leave_type"]
+          reason: string
+          status?: Database["public"]["Enums"]["leave_status"]
+          to_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          from_date?: string
+          id?: string
+          leave_type?: Database["public"]["Enums"]["leave_type"]
+          reason?: string
+          status?: Database["public"]["Enums"]["leave_status"]
+          to_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_requests_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -288,6 +405,13 @@ export type Database = {
         | "team_lead"
         | "secretary"
         | "staff"
+      attendance_status:
+        | "present"
+        | "incomplete"
+        | "absent"
+        | "leave"
+        | "sick"
+        | "holiday"
       department:
         | "Executive"
         | "Sales"
@@ -296,6 +420,14 @@ export type Database = {
         | "HR"
         | "Legal"
         | "Marketing"
+      leave_status: "pending" | "approved" | "denied" | "cancelled"
+      leave_type:
+        | "annual"
+        | "sick"
+        | "compassionate"
+        | "maternity"
+        | "paternity"
+        | "unpaid"
       task_priority: "Low" | "Medium" | "High"
       task_status: "Not Started" | "In Progress" | "Completed" | "Overdue"
     }
@@ -434,6 +566,14 @@ export const Constants = {
         "secretary",
         "staff",
       ],
+      attendance_status: [
+        "present",
+        "incomplete",
+        "absent",
+        "leave",
+        "sick",
+        "holiday",
+      ],
       department: [
         "Executive",
         "Sales",
@@ -442,6 +582,15 @@ export const Constants = {
         "HR",
         "Legal",
         "Marketing",
+      ],
+      leave_status: ["pending", "approved", "denied", "cancelled"],
+      leave_type: [
+        "annual",
+        "sick",
+        "compassionate",
+        "maternity",
+        "paternity",
+        "unpaid",
       ],
       task_priority: ["Low", "Medium", "High"],
       task_status: ["Not Started", "In Progress", "Completed", "Overdue"],
