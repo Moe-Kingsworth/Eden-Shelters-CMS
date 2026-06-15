@@ -99,7 +99,7 @@ export function StaffDashboard() {
                         {t.due_date ? `Due ${t.due_date}` : "No due date"} · {t.priority} priority
                       </div>
                     </div>
-                    <Badge variant={t.status === "overdue" ? "destructive" : "secondary"}>{t.status}</Badge>
+                    <Badge variant={t.status === "Overdue" ? "destructive" : "secondary"}>{t.status}</Badge>
                   </li>
                 ))}
               </ul>

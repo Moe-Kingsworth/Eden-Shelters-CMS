@@ -124,7 +124,7 @@ export const getStaffDashboardStats = createServerFn({ method: "GET" })
         .from("tasks")
         .select("id, title, due_date, priority, status, assignee_id")
         .eq("assignee_id", userId)
-        .neq("status", "completed")
+        .neq("status", "Completed")
         .order("due_date", { ascending: true, nullsFirst: false })
         .limit(6),
     ]);
@@ -232,7 +232,7 @@ export const getLeadershipStats = createServerFn({ method: "GET" })
     const taskRows = (tasks ?? []) as any[];
     const taskCompletion = taskRows.length
       ? Math.round(
-          (taskRows.filter((t) => t.status === "completed").length / taskRows.length) * 100,
+          (taskRows.filter((t) => t.status === "Completed").length / taskRows.length) * 100,
         )
       : 0;
 
