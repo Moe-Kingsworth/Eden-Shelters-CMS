@@ -1,91 +1,83 @@
+# Phase 3 + Phase B: Attendance/Leave, Payroll, Reporting
 
-# Eden Shelters Staff Portal — Production Refactor Plan
+Massive scope. Breaking into ordered milestones so each lands as a reviewable, working slice. I'll execute sequentially after approval.
 
-Big scope, so I'll split into 5 phases and ship them in order. Each phase ends in a usable app; nothing is left half-wired.
+## Milestone 1 — Verify & finish Staff Dashboard KPIs + Interactive Calendar
 
-## Phase 1 — Branding, Founder Flag, Greeting, Mobile Nav
+**KPI cards (exactly 7, live data):**
+Attendance Rate, Present Days, Absent Days, Late Arrivals, Leave Days, Pending Tasks, Pending Requests — all for current month, using `KpiCard` (gradient, hover lift, skeleton, Lucide icon, mobile 2-col grid). Extend `getStaffDashboardStats` to return all 7 counts in one round-trip.
 
-**Branding**
-- Rename `EdenCore` / `Eden Core` → `Eden Shelters Staff Portal` everywhere (route `head()` titles, sidebar, AppLayout, auth page, change-password, reports placeholder, toasts).
-- Add brand logo asset (uploaded via `lovable-assets`) and use it in: login page, top nav, sidebar header, mobile nav header, generated PDFs.
-- Add `<EdenLogo />` component for consistent placement (wordmark + mark variants).
+**Interactive AttendanceCalendar component:**
+- `react-day-picker` (already in deps via shadcn calendar) with custom day modifiers
+- Prev/next month, "Today" button, month + year dropdown selectors
+- Day color dots: green=present, yellow=late/incomplete, red=absent, blue=approved leave, orange=sick leave, grey=no record
+- Click day → side sheet/dialog with clock-in/out, status, late flag, notes, leave details
+- New server fn `getStaffAttendanceMonth({ year, month })` joining `attendance_records` + approved `leave_requests`
 
-**Founder account (replaces hardcoded email check)**
-- Migration: add `profiles.is_founder boolean not null default false`.
-- Backfill: set `is_founder = true` for `moekingsworth@gmail.com`.
-- DB trigger `protect_founder_account`: blocks UPDATE/DELETE on the founder's `user_roles` row that would remove `super_admin`, and blocks `profiles.employment_status` change away from `active` for the founder. Only `service_role` bypasses (no app code path exposes service_role, so it's effectively immutable from the app).
-- Add `is_founder()` SQL helper and guards in `adminSetRole`/`adminSetStatus`/`adminSetPermissions` server fns to throw early with a clear message.
-- UI: hide demote/suspend/permission-strip buttons on the founder row.
+## Milestone 2 — Refactor Attendance & Leave pages off mock data
 
-**Greeting**
-- New `useGreeting(fullName)` hook → `Good {Morning|Afternoon|Evening}, {firstName} 👋` using local `Date().getHours()`. First name = first token of `full_name`.
-- Wire into StaffDashboard, ExecHRDashboard, SuperAdminDashboard.
+- `src/routes/_authenticated/attendance.tsx` + `AttendancePage.tsx`: replace `mockData` with server fns `listAttendance({ filters })`, `clockIn`, `clockOut`, `markAttendance` (HR override). Real table view + same calendar component reused. RLS already in place.
+- `src/routes/_authenticated/leave.tsx` + `LeavePage.tsx`: server fns `listLeaveRequests`, `createLeaveRequest`, `approveLeaveRequest`, `rejectLeaveRequest`, `cancelLeaveRequest`. Status filters, mobile cards, approval modal with reason → audit log.
+- Remove now-unused exports from `src/lib/mockData.ts` (keep file only if other features still need it; otherwise delete).
 
-**Mobile nav active state bug**
-- Inspect `AppLayout` mobile nav: replace string-prefix `isActive` with exact match for `/my-dashboard` and `/profile` so only one item is active at a time. Use TanStack `useRouterState` pathname.
+## Milestone 3 — Salary Structure setup
 
-## Phase 2 — Remove dummy data, Real KPIs, Dashboard redesign
+**New tables (migration):**
+- `salary_structures` (user_id unique, gross_monthly, late_penalty, half_day_rate, deduct_missing_clockout bool, tax_type enum, tax_value, payment_method enum, bank_name, bank_account_name, bank_account_number_encrypted, working_days_per_month int default 22)
+- `salary_allowances` (structure_id, label, amount) — line items
+- `salary_deduction_rules` (structure_id, label, per_unit_amount, applies_to enum: absent_day | late | half_day | custom)
 
-**Schema additions (one migration)**
-- `attendance_records(user_id, work_date, clock_in, clock_out, status enum[present|late|absent|leave|sick_leave], notes, leave_request_id null)` — unique (user_id, work_date).
-- `leave_requests(user_id, leave_type enum[annual|sick|unpaid|other], start_date, end_date, reason, status enum[pending|approved|rejected], reviewed_by, reviewed_at)`.
-- All tables: GRANTs, RLS (self read/write own; HR/admin read all; approvers update status).
+RLS: staff can read their own; HR/Admin/Super Admin full access. Founder protection irrelevant here.
 
-**Replace `src/lib/mockData.ts` consumers**
-- Dashboards/Attendance/Tasks/Finance/Payroll/Reports stop importing mock data.
-- Each KPI tile renders: skeleton while loading → empty state ("No records yet") → real number from server fn.
+**UI:** `/payroll/salary-structures` route (HR/Admin/Super Admin only). List of all staff with status badge + "Set Up" / "Edit" button. Setup form is a multi-section dialog/page with allowance + deduction line-item editors.
 
-**Dashboard redesign**
-- New `KpiCard` with subtle gradient, hover lift (Tailwind), lucide icon, loading skeleton, mobile-first 2-col grid (`grid-cols-2 lg:grid-cols-4`).
-- Tiles: Attendance Rate, Present, Absent, Late, Leave Days, Pending Tasks, Pending Requests — values from new server fns aggregating `attendance_records`, `leave_requests`, `tasks`, `expense_requests` (Phase 3).
+## Milestone 4 — Payroll engine, preview, approval, payslips
 
-## Phase 3 — Attendance Calendar + Finance Workflow
+**New tables:**
+- `payroll_runs` (period_year, period_month unique-together, status enum draft|in_review|approved|paid, total_net, approved_by, approved_at)
+- `payroll_line_items` (run_id, user_id, gross, allowances_total, absent_days, late_count, half_days, missing_clockouts, deductions_total, tax, net_pay, adjustments jsonb, locked bool)
+- `payroll_adjustments` (line_item_id, field, old_value, new_value, reason, actor_id) — audit trail
+- `payslips` (user_id, run_id unique-together, reference_no unique, pdf_storage_path, issued_at)
+- `expense_reports` shell (id, requester_id, amount, category, status enum, ...) — empty state only; populated in Phase C
 
-**Calendar**
-- New `<AttendanceCalendar>` (react-day-picker, already installed) with prev/next month, month + year `<Select>`, "Today" button.
-- Day cell colored by status (Green/Yellow/Red/Blue/Orange/Grey).
-- Click day → side sheet showing clock-in/out, status, notes, linked leave request.
+**Server fns:**
+- `generatePayrollPreview({ year, month })` — pulls attendance + structures, computes per-staff breakdown, returns DTO (no write)
+- `savePayrollDraft`, `adjustLineItem({ id, field, value, reason })`, `approvePayroll({ runId })` (locks + generates payslips), `markPayrollPaid`
+- `getPayrollRun({ runId })`, `listPayrollRuns`
+- `renderPayslipPdf({ payslipId })` — `pdf-lib` worker-safe, branded header (gold #C9A84C, coffee #4B2E1E), masked bank (last 4), unique ref `ES-PAY-{YYYYMM}-{6digit}`
+- `emailPayslip({ payslipId })` — stubbed until email provider chosen (button disabled w/ tooltip "Email provider not configured")
 
-**Finance workflow**
-- Schema: `expense_requests(submitter_id, title, amount_cents, currency, description, status enum[draft|submitted|finance_review|finance_approved|finance_rejected|ceo_approved|payment_confirmed|receipt_uploaded|completed|cancelled], finance_reviewer_id, ceo_id, receipt_url, ...)` plus `expense_request_events(request_id, actor_id, from_status, to_status, note)` for audit.
-- Server fns gated by permissions: `finance.submit`, `finance.approve`, `finance.reject`, `finance.release_funds`, `finance.upload_receipt`.
-- UI: stage-aware action buttons; timeline of events; everything mirrored into `audit_logs`.
+**UI routes:**
+- `/payroll` — Payroll Dashboard (status, total, dept breakdown, month selector, CSV/PDF export)
+- `/payroll/run/$runId` — Preview/Adjust/Approve screen
+- `/payroll/payslips` — staff view of own payslips; HR sees all
 
-## Phase 4 — Document Engine (PDFs)
+Formula:
+```text
+daily_rate    = gross / working_days_per_month
+net_pay       = gross
+              + sum(allowances)
+              - (absent_days × daily_rate)
+              - (late_count × late_penalty)
+              - (half_days × 0.5 × daily_rate)
+              - (missing_clockouts × deduction if enabled)
+              - tax(gross or fixed)
+```
 
-Single PDF engine using **pdf-lib** (Worker-safe; pure JS).
-- `src/lib/pdf/` with `renderPayslip`, `renderInvoice`, `renderInvoiceReceipt`, `renderSalesReceipt`, `renderPurchaseForm`. Each accepts a typed DTO and returns `Uint8Array`.
-- Shared `brandedHeader()` (logo + company block) and `brandedFooter()` matching the four uploaded templates (I'll parse them with `document--parse_document` and mirror the layout/fields).
-- Editable forms in-app → preview → download. Generated PDFs written to `/mnt/documents` for ad-hoc admin generation, or streamed from a server route for end-user downloads.
+## Milestone 5 — Reporting dashboard
 
-## Phase 5 — Purchase Forms, Revenue, Receipts, Reporting
-
-**Schema**
-- `purchase_forms(client_name, client_contact, items jsonb, total_cents, status enum[pending_payment|payment_confirmed|receipted|cancelled], created_by, confirmed_by, confirmed_at)`.
-- `receipts(receipt_number unique, kind enum[sales|invoice|walk_in], purchase_form_id null, customer_name, customer_contact, amount_cents, payment_method enum[cash|bank_transfer|pos|cheque|other], issued_by, issued_at, pdf_url null, notes)`.
-- `revenue_entries(receipt_id unique, customer_name, product, amount_cents, recorded_at, staff_id, payment_method)` — populated by trigger when a receipt is created (or by server fn for walk-ins).
-
-**Workflows**
-- Purchase form → Confirm Payment → auto-generate receipt → revenue row created in same transaction → "Download PDF" / "Reprint" / "Email" actions.
-- Walk-in receipt: standalone form → save → generate PDF → revenue row.
-- Receipt numbering: `ES-{YYYY}-{6-digit sequence}` from a Postgres sequence.
-
-**Reporting page**
-- Revenue (daily/weekly/monthly/annual), Expenses by status, Payroll month view, Attendance stats — server-fn aggregations, mobile-friendly cards + table at `md+`.
-
----
+`/reports` rebuilt with tabs: **Attendance | Payroll | Expenses**. Role-gated. All data via new aggregation server fns (`getAttendanceReport`, `getPayrollReport`, `getExpenseReport`) accepting `{ from, to, departmentId? }`. Date-range presets (this month / last month / custom). Recharts for trends. Loading + empty + error states everywhere. CSV + branded PDF export per report using shared `pdf-lib` renderer.
 
 ## Technical notes
 
-- All new tables follow the public-schema GRANT + RLS rules; service_role granted; anon never granted.
-- Founder protection lives in DB triggers — no application-level allowlist of the email.
-- PDFs use `pdf-lib` (no native deps, runs on Cloudflare Workers).
-- Calendar uses the existing `react-day-picker` (already a dep via shadcn calendar).
-- Mobile-first: every new page stacks to cards on `<md`, table/grid on `md+`.
-- No new edge functions — all server logic via `createServerFn` + admin client per house rules.
+- Bank account numbers stored encrypted via pgcrypto + service-role-only RPC; UI only ever shows last 4.
+- All new public-schema tables get `GRANT` + RLS + policies in same migration (super_admin full; HR/admin per role; staff own rows only).
+- Audit log entries on: salary changes, payroll approval, line-item adjustments, payslip email.
+- PDF rendering uses the worker-safe `pdf-lib` engine planned in Phase 4; I'll introduce it in Milestone 4.
 
 ## Open questions before I start
 
-1. Should the founder protection also block other super_admins from editing the founder's profile fields (full_name, email, phone), or only role/status/permissions?
-2. Email-receipt action in Phase 5 — do you want it wired now (needs a transactional email provider like Resend; I'd add it as a connector) or stub the button until you pick a provider?
-3. Currency for invoices/receipts/payroll — NGN (₦) only, or multi-currency?
+1. Working days per month: default to 22, but should HR be able to override per-month (holidays) or only per-structure?
+2. Tax — single flat percentage/fixed is fine, or do you need PAYE-style brackets?
+3. Payslip emailing — confirm I should stub the button until you pick an email provider (Resend recommended), or hold Milestone 4 until provider is wired.
+4. Bank account number — store encrypted as proposed (visible only as last-4), or plain text since this is internal-only?
