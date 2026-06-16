@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type LeaveType = "annual" | "sick" | "compassionate" | "maternity" | "paternity" | "unpaid";
-export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type LeaveStatus = "pending" | "approved" | "denied" | "cancelled";
 
 export type LeaveRequestRow = {
   id: string;
@@ -107,7 +107,7 @@ export const createLeaveRequest = createServerFn({ method: "POST" })
 export const decideLeaveRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (data: { id: string; decision: "approved" | "rejected"; note?: string }) => data,
+    (data: { id: string; decision: "approved" | "denied"; note?: string }) => data,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -124,7 +124,7 @@ export const decideLeaveRequest = createServerFn({ method: "POST" })
 
     await supabase.from("audit_logs").insert({
       actor_id: userId,
-      action: data.decision === "approved" ? "leave.approved" : "leave.rejected",
+      action: data.decision === "approved" ? "leave.approved" : "leave.denied",
       target: data.id,
       metadata: data.note ? { note: data.note } : null,
     });
