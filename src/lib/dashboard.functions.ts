@@ -95,14 +95,17 @@ export const getSuperAdminStats = createServerFn({ method: "GET" })
   });
 
 export type StaffDashboardStats = {
+  attendancePct: number;
   present: number;
-  incomplete: number;
   absent: number;
   late: number;
-  attendancePct: number;
-  monthEntries: { date: string; status: string; clock_in_at: string | null }[];
+  leaveDays: number;
+  pendingTasks: number;
+  pendingRequests: number;
   myPendingTasks: { id: string; title: string; due_date: string | null; priority: string; status: string }[];
 };
+
+const LATE_THRESHOLD_MIN = 8 * 60 + 15;
 
 export const getStaffDashboardStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -112,46 +115,61 @@ export const getStaffDashboardStats = createServerFn({ method: "GET" })
     const startISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
     const endISO = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
 
-    const [{ data: att }, { data: tasks }] = await Promise.all([
-      supabase
-        .from("attendance_records")
-        .select("work_date, status, clock_in_at")
-        .eq("user_id", userId)
-        .gte("work_date", startISO)
-        .lte("work_date", endISO)
-        .order("work_date", { ascending: true }),
-      supabase
-        .from("tasks")
-        .select("id, title, due_date, priority, status, assignee_id")
-        .eq("assignee_id", userId)
-        .neq("status", "Completed")
-        .order("due_date", { ascending: true, nullsFirst: false })
-        .limit(6),
-    ]);
+    const [{ data: att }, { data: leave }, { data: tasks }, { data: pendingLeaveMine }] =
+      await Promise.all([
+        supabase
+          .from("attendance_records")
+          .select("work_date, status, clock_in_at")
+          .eq("user_id", userId)
+          .gte("work_date", startISO)
+          .lte("work_date", endISO),
+        supabase
+          .from("leave_requests")
+          .select("days, from_date, to_date, status, leave_type")
+          .eq("user_id", userId)
+          .eq("status", "approved")
+          .lte("from_date", endISO)
+          .gte("to_date", startISO),
+        supabase
+          .from("tasks")
+          .select("id, title, due_date, priority, status, assignee_id")
+          .eq("assignee_id", userId)
+          .neq("status", "Completed")
+          .order("due_date", { ascending: true, nullsFirst: false })
+          .limit(6),
+        supabase
+          .from("leave_requests")
+          .select("id", { count: "exact", head: false })
+          .eq("user_id", userId)
+          .eq("status", "pending"),
+      ]);
 
     const rows = (att ?? []) as any[];
     const present = rows.filter((r) => r.status === "present").length;
-    const incomplete = rows.filter((r) => r.status === "incomplete").length;
     const absent = rows.filter((r) => r.status === "absent").length;
     const late = rows.filter((r) => {
       if (!r.clock_in_at) return false;
       const d = new Date(r.clock_in_at);
-      return d.getHours() * 60 + d.getMinutes() >= 8 * 60 + 15;
+      return d.getHours() * 60 + d.getMinutes() >= LATE_THRESHOLD_MIN;
     }).length;
-    const attendancePct = rows.length ? Math.round((present / rows.length) * 100) : 0;
+    const recorded = rows.length;
+    const attendancePct = recorded ? Math.round((present / recorded) * 100) : 0;
+
+    const leaveDays = ((leave ?? []) as any[]).reduce((sum, l) => sum + (l.days ?? 0), 0);
+
+    const taskRows = (tasks ?? []) as any[];
+    const pendingTasks = taskRows.length;
+    const pendingRequests = (pendingLeaveMine ?? []).length;
 
     return {
+      attendancePct,
       present,
-      incomplete,
       absent,
       late,
-      attendancePct,
-      monthEntries: rows.map((r) => ({
-        date: r.work_date,
-        status: r.status,
-        clock_in_at: r.clock_in_at,
-      })),
-      myPendingTasks: ((tasks ?? []) as any[]).map((t) => ({
+      leaveDays,
+      pendingTasks,
+      pendingRequests,
+      myPendingTasks: taskRows.map((t) => ({
         id: t.id,
         title: t.title,
         due_date: t.due_date,
@@ -205,7 +223,7 @@ export const getLeadershipStats = createServerFn({ method: "GET" })
       if (a.status === "present") v.present += 1;
       if (a.clock_in_at) {
         const dt = new Date(a.clock_in_at);
-        if (dt.getHours() * 60 + dt.getMinutes() >= 8 * 60 + 15) v.late += 1;
+        if (dt.getHours() * 60 + dt.getMinutes() >= LATE_THRESHOLD_MIN) v.late += 1;
       }
       byDept.set(d, v);
     });
