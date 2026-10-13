@@ -39,10 +39,17 @@ export const ROLE_HOME: Record<Role, string> = {
   staff: "/my-dashboard",
 };
 
-/** Pick the highest-privilege role from a user's role list. */
-export function primaryRole(roles: Role[]): Role {
+/**
+ * Pick the highest-privilege role from a user's role list.
+ *
+ * Returns `null` when the list is empty or holds no recognised role. This is
+ * deliberately NOT a silent fallback to "staff": an account with no `user_roles`
+ * row is a misconfiguration, and quietly impersonating staff hides it behind
+ * plausible-looking UI. Callers surface an explicit error state instead.
+ */
+export function primaryRole(roles: Role[]): Role | null {
   for (const r of ROLE_ORDER) if (roles.includes(r)) return r;
-  return "staff";
+  return null;
 }
 
 export type NavItem = { label: string; to: string; icon: string };

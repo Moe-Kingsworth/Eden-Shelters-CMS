@@ -24,7 +24,8 @@ export type AuthState = {
   user: User | null;
   profile: Profile | null;
   roles: Role[];
-  role: Role;
+  /** `null` when the user has no recognised role — see `primaryRole`. */
+  role: Role | null;
   permissions: Set<Permission>;
   loading: boolean;
   hasRole: (r: Role | Role[]) => boolean;

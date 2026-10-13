@@ -35,7 +35,13 @@ async function postSignIn(navigate: ReturnType<typeof useNavigate>, userId: stri
   }
 
   const roles = ((roleRows ?? []) as { role: Role }[]).map((r) => r.role);
-  navigate({ to: ROLE_HOME[primaryRole(roles)] });
+  const primary = primaryRole(roles);
+  if (!primary) {
+    await supabase.auth.signOut();
+    toast.error("This account has no role assigned. Contact your administrator.");
+    return;
+  }
+  navigate({ to: ROLE_HOME[primary] });
 }
 
 function AuthPage() {

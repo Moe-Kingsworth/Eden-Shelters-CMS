@@ -5,6 +5,7 @@ import {
   Wallet, Banknote, Settings as SettingsIcon, Menu, Home, UserCircle2,
 } from "lucide-react";
 import { EdenLogo } from "@/components/EdenLogo";
+import { AccountNotConfigured } from "@/components/AccountNotConfigured";
 import { NAV_BY_ROLE, ROLE_LABELS, ROLE_HOME } from "@/lib/roles";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -29,10 +30,11 @@ function initials(name: string) {
 }
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile, role, roles, loading, signOut } = useAuth();
+  const { user, profile, role, roles, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useRouterState({ select: (s) => s.location.pathname });
-  const nav = NAV_BY_ROLE[role] ?? [];
+
+  const nav = role ? NAV_BY_ROLE[role] : [];
 
   const name = profile?.full_name ?? "—";
 
@@ -41,6 +43,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     toast.success("Signed out");
     navigate({ to: "/auth" });
   };
+
+  // A signed-in user with no recognised role is a misconfiguration. Surface it
+  // rather than rendering staff navigation with a blank name.
+  if (!loading && user && !role) {
+    return <AccountNotConfigured email={profile?.email ?? user.email} onSignOut={handleSignOut} />;
+  }
 
   return (
     <div className="min-h-screen flex bg-background text-foreground">
@@ -112,7 +120,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {!loading && (
+            {!loading && role && (
               <Badge variant="secondary" className="bg-primary/15 text-secondary border-0 hidden sm:inline-flex">
                 {ROLE_LABELS[role]}
               </Badge>
@@ -130,7 +138,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   </Avatar>
                   <div className="hidden md:block text-left leading-tight">
                     <div className="text-sm font-medium">{name}</div>
-                    <div className="text-xs text-muted-foreground">{ROLE_LABELS[role]}</div>
+                    <div className="text-xs text-muted-foreground">{role ? ROLE_LABELS[role] : ""}</div>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>
@@ -149,7 +157,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     Roles: {roles.map((r) => ROLE_LABELS[r]).join(", ")}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => navigate({ to: ROLE_HOME[role] })}>
+                <DropdownMenuItem onClick={() => role && navigate({ to: ROLE_HOME[role] })}>
                   <Home className="h-4 w-4 mr-2" /> My home
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut}>
@@ -170,7 +178,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 function MobileBottomNav({ role, pathname }: { role: ReturnType<typeof useAuth>["role"]; pathname: string }) {
-  const home = ROLE_HOME[role];
+  const home = role ? ROLE_HOME[role] : "/auth";
   // De-duplicate: if the role's home IS the profile route, use a distinct profile target.
   const profileTo = home === "/my-dashboard" ? "/settings" : "/my-dashboard";
   const items = [

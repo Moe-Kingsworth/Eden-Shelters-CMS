@@ -9,7 +9,9 @@ export const Route = createFileRoute("/")({
     if (!user) throw redirect({ to: "/auth" });
     const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
     const roles = ((data ?? []) as { role: Role }[]).map((r) => r.role);
-    throw redirect({ to: ROLE_HOME[primaryRole(roles)] });
+    const primary = primaryRole(roles);
+    if (!primary) throw redirect({ to: "/auth" });
+    throw redirect({ to: ROLE_HOME[primary] });
   },
   component: () => null,
 });
