@@ -30,7 +30,7 @@ function initials(name: string) {
 }
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile, role, roles, loading, signOut } = useAuth();
+  const { user, profile, role, roles, loading, error, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useRouterState({ select: (s) => s.location.pathname });
 
@@ -46,8 +46,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   // A signed-in user with no recognised role is a misconfiguration. Surface it
   // rather than rendering staff navigation with a blank name.
-  if (!loading && user && !role) {
-    return <AccountNotConfigured email={profile?.email ?? user.email} onSignOut={handleSignOut} />;
+  if (!loading && user && (error || !role)) {
+    return (
+      <AccountNotConfigured
+        email={profile?.email ?? user.email}
+        reason={error ? "lookup-error" : "no-role"}
+        onSignOut={handleSignOut}
+      />
+    );
   }
 
   return (
