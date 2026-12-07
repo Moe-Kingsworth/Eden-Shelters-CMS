@@ -1,0 +1,202 @@
+{
+  "project_ref": "educveznypnobejyaial",
+  "captured_at": "2026-12-07",
+  "method": "Read-only PostgREST column probes using the public anon key. Tables with rows also yielded their column keys from a limit=1 sample. No catalog, constraint, grant or policy details are available through PostgREST; use live_schema_inventory.sql for those.",
+  "tables": {
+    "staff": {
+      "sample_count": 1,
+      "columns": [
+        "id",
+        "user_id",
+        "full_name",
+        "email",
+        "phone",
+        "role",
+        "department",
+        "employment_type",
+        "salary_ngn",
+        "hire_date",
+        "status",
+        "is_owner",
+        "is_founder_account",
+        "bank_name",
+        "account_number",
+        "notes",
+        "created_at",
+        "must_change_password",
+        "employee_id",
+        "position"
+      ],
+      "notes": "Sensitive: salary_ngn, bank_name, account_number."
+    },
+    "memberships": {
+      "sample_count": 1,
+      "columns": ["user_id", "company_owner_id", "staff_id", "role"],
+      "notes": "Canonical role source for the Staff Portal; keyed by Supabase Auth UUID."
+    },
+    "attendance": {
+      "columns": ["id", "user_id", "staff_id", "status", "notes", "work_date", "clock_in", "clock_out"]
+    },
+    "leave_requests": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "staff_id",
+        "status",
+        "leave_type",
+        "reason",
+        "start_date",
+        "end_date"
+      ]
+    },
+    "payroll_runs": {
+      "columns": ["id", "user_id", "status", "period_year", "period_month", "processed_at"]
+    },
+    "payslips": {
+      "columns": ["id", "user_id", "staff_id", "run_id"]
+    },
+    "tasks": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "staff_id",
+        "status",
+        "title",
+        "description",
+        "property_id",
+        "client_id",
+        "due_date",
+        "priority"
+      ]
+    },
+    "performance_reviews": {
+      "columns": ["id", "created_at", "user_id", "staff_id", "notes"]
+    },
+    "clients": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "email",
+        "phone",
+        "full_name",
+        "notes",
+        "type",
+        "stage",
+        "source"
+      ]
+    },
+    "properties": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "title",
+        "description",
+        "type",
+        "status",
+        "address",
+        "bedrooms",
+        "bathrooms",
+        "price_ngn"
+      ]
+    },
+    "deals": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "staff_id",
+        "status",
+        "notes",
+        "issued_at",
+        "property_id",
+        "client_id",
+        "reference"
+      ]
+    },
+    "payments": {
+      "columns": [
+        "id",
+        "created_at",
+        "user_id",
+        "method",
+        "paid_at",
+        "client_id",
+        "deal_id",
+        "amount_ngn"
+      ]
+    },
+    "audit_log": {
+      "columns": ["id", "action", "target"],
+      "notes": "Only three columns were discoverable; auditor/actor/timestamp columns may exist under different names."
+    },
+    "job_postings": {
+      "columns": [
+        "id",
+        "created_at",
+        "status",
+        "title",
+        "description",
+        "department",
+        "employment_type",
+        "location",
+        "requirements",
+        "responsibilities",
+        "created_by"
+      ]
+    },
+    "job_applications": {
+      "columns": [
+        "id",
+        "created_at",
+        "email",
+        "full_name",
+        "status",
+        "phone",
+        "cover_letter",
+        "job_posting_id",
+        "linkedin_url",
+        "portfolio_url",
+        "rejection_reason"
+      ]
+    },
+    "user": {
+      "columns": ["id", "name", "email", "emailVerified", "image", "createdAt", "updatedAt"],
+      "notes": "Auth.js-style table; not used by Supabase Auth."
+    },
+    "session": {
+      "columns": ["id", "userId", "token"],
+      "notes": "Credential/token store. Must not be exposed through PostgREST."
+    },
+    "account": {
+      "columns": ["id", "userId", "scope", "password"],
+      "notes": "Password/OAuth credential store. Must not be exposed through PostgREST."
+    },
+    "verification": {
+      "columns": ["id", "identifier", "value", "createdAt", "updatedAt"],
+      "notes": "Verification token store. Must not be exposed through PostgREST."
+    },
+    "workspaces": {
+      "sample_count": 1,
+      "columns": [
+        "user_id",
+        "company_name",
+        "tagline",
+        "address",
+        "phone",
+        "email",
+        "rc_number",
+        "seeded_at",
+        "created_at"
+      ]
+    },
+    "_migrations": {
+      "sample_count": 3,
+      "columns": ["name", "applied_at"],
+      "notes": "Applied migrations: 0001_auth.sql, 0002_schema.sql, 0003_admin_and_jobs.sql."
+    }
+  }
+}
