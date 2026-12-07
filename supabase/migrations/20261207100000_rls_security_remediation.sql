@@ -522,18 +522,18 @@ CREATE POLICY leave_insert_self_or_managers ON public.leave_requests
 CREATE POLICY leave_update_self_pending_or_managers ON public.leave_requests
   FOR UPDATE TO authenticated
   USING (
-    (user_id::text = (SELECT auth.uid())::text AND lower(status) = 'pending')
+    (user_id::text = (SELECT auth.uid())::text AND lower(status::text) = 'pending')
     OR public.has_app_role(ARRAY['super_admin', 'admin', 'hr_admin'])
   )
   WITH CHECK (
-    (user_id::text = (SELECT auth.uid())::text AND lower(status) = 'pending')
+    (user_id::text = (SELECT auth.uid())::text AND lower(status::text) = 'pending')
     OR public.has_app_role(ARRAY['super_admin', 'admin', 'hr_admin'])
   );
 
 CREATE POLICY leave_delete_self_pending_or_managers ON public.leave_requests
   FOR DELETE TO authenticated
   USING (
-    (user_id::text = (SELECT auth.uid())::text AND lower(status) = 'pending')
+    (user_id::text = (SELECT auth.uid())::text AND lower(status::text) = 'pending')
     OR public.has_app_role(ARRAY['super_admin', 'admin', 'hr_admin'])
   );
 
@@ -751,7 +751,7 @@ CREATE POLICY audit_log_select_admins ON public.audit_log
 -- job_postings --------------------------------------------------------------
 CREATE POLICY job_postings_select_public ON public.job_postings
   FOR SELECT TO anon
-  USING (lower(coalesce(status, '')) IN ('published', 'open', 'active'));
+  USING (lower(coalesce(status::text, '')) IN ('published', 'open', 'active'));
 
 CREATE POLICY job_postings_select_authenticated ON public.job_postings
   FOR SELECT TO authenticated
