@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { ROLE_HOME, primaryRole, type Role } from "@/lib/roles";
-import { canLogin, type EmploymentStatus } from "@/lib/permissions";
+import { evaluateSignIn, resolveIdentity, type IdentityDb } from "@/lib/auth-identity";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,31 +16,37 @@ export const Route = createFileRoute("/auth")({
 });
 
 async function postSignIn(navigate: ReturnType<typeof useNavigate>, userId: string) {
-  const [{ data: roleRows }, { data: profile }] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", userId),
-    supabase.from("profiles").select("employment_status, must_change_password").eq("id", userId).maybeSingle(),
-  ]);
+  let identity;
+  try {
+    identity = await resolveIdentity(supabase as unknown as IdentityDb, userId);
+  } catch (error) {
+    // Never report a failed lookup as "no role assigned": that sends the user
+    // chasing an administrator for a role that already exists.
+    console.error("[auth] identity lookup failed", error);
+    toast.error("We couldn't load your account details. Please try again.");
+    return;
+  }
 
-  const status = (profile?.employment_status ?? "active") as EmploymentStatus;
-  if (!canLogin(status)) {
+  const outcome = evaluateSignIn(identity);
+
+  if (outcome.kind === "inactive") {
     await supabase.auth.signOut();
     toast.error("This account is not active. Contact your administrator.");
     return;
   }
 
-  if (profile?.must_change_password) {
+  if (outcome.kind === "must_change_password") {
     navigate({ to: "/change-password" });
     return;
   }
 
-  const roles = ((roleRows ?? []) as { role: Role }[]).map((r) => r.role);
-  const primary = primaryRole(roles);
-  if (!primary) {
+  if (outcome.kind === "no_role") {
     await supabase.auth.signOut();
     toast.error("This account has no role assigned. Contact your administrator.");
     return;
   }
-  navigate({ to: ROLE_HOME[primary] });
+
+  navigate({ to: outcome.home });
 }
 
 function AuthPage() {

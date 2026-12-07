@@ -1,15 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveIdentity, type IdentityDb } from "@/lib/auth-identity";
 import type { Database } from "@/integrations/supabase/types";
 
 type Role = Database["public"]["Enums"]["app_role"];
 type Dept = Database["public"]["Enums"]["department"];
 
-async function assertSuperAdmin(supabase: any, userId: string) {
-  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" });
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Forbidden: Super Admin only");
+async function assertSuperAdmin(supabase: unknown, userId: string) {
+  // Resolve through the same identity path the UI uses instead of the
+  // `has_role` RPC, which does not exist in the deployed CMS schema.
+  const identity = await resolveIdentity(supabase as IdentityDb, userId);
+  if (!identity.roles.includes("super_admin")) {
+    throw new Error("Forbidden: Super Admin only");
+  }
 }
 
 async function assertNotFounder(targetUserId: string, action: string) {

@@ -2,16 +2,17 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import type { Role } from "@/lib/roles";
+import { resolveIdentity, type IdentityDb } from "@/lib/auth-identity";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — Eden Shelters Staff Portal" }] }),
   beforeLoad: async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw redirect({ to: "/auth" });
-    const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-    const roles = ((data ?? []) as { role: Role }[]).map((r) => r.role);
-    if (!roles.some((r) => ["super_admin", "admin"].includes(r))) {
+    const identity = await resolveIdentity(supabase as unknown as IdentityDb, user.id).catch(
+      () => null,
+    );
+    if (!identity?.roles.some((r) => ["super_admin", "admin"].includes(r))) {
       throw redirect({ to: "/dashboard" });
     }
   },

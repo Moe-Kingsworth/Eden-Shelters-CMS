@@ -2,23 +2,10 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { primaryRole, type Role } from "@/lib/roles";
-import type { Permission, EmploymentStatus } from "@/lib/permissions";
+import type { Permission } from "@/lib/permissions";
+import { resolveIdentity, type IdentityDb, type Profile } from "@/lib/auth-identity";
 
-export type Profile = {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  employee_id: string | null;
-  designation: string | null;
-  department: string | null;
-  employment_status: EmploymentStatus;
-  last_login: string | null;
-  active: boolean;
-  suspended: boolean;
-  must_change_password: boolean;
-  is_founder: boolean;
-};
+export type { Profile } from "@/lib/auth-identity";
 
 export type AuthState = {
   user: User | null;
@@ -28,6 +15,8 @@ export type AuthState = {
   role: Role | null;
   permissions: Set<Permission>;
   loading: boolean;
+  /** Set when the identity lookup failed (as opposed to genuinely missing). */
+  error: string | null;
   hasRole: (r: Role | Role[]) => boolean;
   can: (p: Permission | Permission[]) => boolean;
   refresh: () => Promise<void>;
@@ -40,9 +29,11 @@ export function useAuth(): AuthState {
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Set<Permission>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const hydrate = async (u: User | null) => {
     setUser(u);
+    setError(null);
     if (!u) {
       setProfile(null);
       setRoles([]);
@@ -50,26 +41,45 @@ export function useAuth(): AuthState {
       setLoading(false);
       return;
     }
-    const [{ data: p }, { data: r }, { data: perms }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", u.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", u.id),
-      supabase.from("user_permissions").select("permission_key").eq("user_id", u.id),
-    ]);
-    setProfile((p as Profile | null) ?? null);
-    const roleList = ((r ?? []) as { role: Role }[]).map((x) => x.role);
-    setRoles(roleList);
-    setPermissions(new Set(((perms ?? []) as { permission_key: Permission }[]).map((x) => x.permission_key)));
-    setLoading(false);
+    try {
+      const identity = await resolveIdentity(supabase as unknown as IdentityDb, u.id);
+      setProfile(identity.profile);
+      setRoles(identity.roles);
+      setPermissions(identity.permissions);
+    } catch (err) {
+      // A failed lookup is a backend problem, not an empty role list. Keep it
+      // distinct so the UI does not tell the user to "ask for a role".
+      console.error("[auth] failed to resolve identity", err);
+      setProfile(null);
+      setRoles([]);
+      setPermissions(new Set());
+      setError(err instanceof Error ? err.message : "Could not load your account.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) hydrate(data.session?.user ?? null);
-    });
+
+    // Use `getUser()` (server-validated JWT) rather than trusting the locally
+    // stored session object: the role lookup is keyed by this ID.
+    const load = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (mounted) await hydrate(data.user ?? null);
+    };
+    void load();
+
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setTimeout(() => {
-        if (mounted) hydrate(session?.user ?? null);
+        if (!mounted) return;
+        if (!session) {
+          void hydrate(null);
+          return;
+        }
+        void supabase.auth.getUser().then(({ data }) => {
+          if (mounted) void hydrate(data.user ?? null);
+        });
       }, 0);
     });
     return () => {
@@ -98,5 +108,17 @@ export function useAuth(): AuthState {
     await supabase.auth.signOut();
   };
 
-  return { user, profile, roles, role, permissions, loading, hasRole, can, refresh, signOut };
+  return {
+    user,
+    profile,
+    roles,
+    role,
+    permissions,
+    loading,
+    error,
+    hasRole,
+    can,
+    refresh,
+    signOut,
+  };
 }
