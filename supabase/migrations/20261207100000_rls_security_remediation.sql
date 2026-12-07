@@ -351,7 +351,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.deals TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.payments TO authenticated;
 GRANT SELECT ON public.audit_log TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.job_postings TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.job_applications TO authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.job_applications TO authenticated;
+GRANT INSERT (job_posting_id, full_name, email, phone, cover_letter, linkedin_url, portfolio_url)
+  ON public.job_applications TO authenticated;
 GRANT SELECT ON public."user" TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.workspaces TO authenticated;
 

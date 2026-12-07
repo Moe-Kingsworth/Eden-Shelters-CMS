@@ -539,6 +539,13 @@ describe("RLS security remediation", () => {
       await denied(db, "DELETE FROM public.audit_log");
     });
 
+    it("cannot set recruitment status through application intake grants", async () => {
+      await denied(
+        db,
+        "INSERT INTO public.job_applications (email, full_name, status) VALUES ('x@example.com', 'X', 'hired')",
+      );
+    });
+
     it("can resolve its own membership and staff row (PR #1 identity path)", async () => {
       const membership = await db.query<{ role: string }>(
         "SELECT role FROM public.memberships WHERE user_id = $1",
